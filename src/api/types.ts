@@ -107,6 +107,8 @@ export interface WorkspaceContext {
   ticket_id: string;
   ticket_name: string;
   context: string;
+  notes?: string;
+  link?: string;
   refs: string[];
   discussions: Discussion[];
 }
@@ -114,6 +116,8 @@ export interface WorkspaceContext {
 export interface ContextUpdate {
   ticket_name?: string;
   context?: string;
+  notes?: string;
+  link?: string;
   ticket_id?: string;
   refs?: string[];
 }

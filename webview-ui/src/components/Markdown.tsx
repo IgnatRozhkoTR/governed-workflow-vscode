@@ -1,6 +1,6 @@
 import { render, type JSX } from 'preact';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
-import { MERMAID_SLOT_CLASS, MermaidSourceError, readMermaidSource, renderMarkdown } from '../lib/markdown';
+import { MERMAID_SLOT_CLASS, MermaidSourceError, readMermaidSource, renderMarkdown, renderUntrustedMarkdown } from '../lib/markdown';
 import { rpc } from '../rpc/rpcClient';
 import { MermaidDiagram } from './MermaidDiagram';
 import { MermaidError } from './MermaidError';
@@ -12,14 +12,15 @@ export interface MarkdownProps {
   readonly mermaid?: boolean;
   readonly className?: string;
   readonly compact?: boolean;
+  readonly untrusted?: boolean;
 }
 
 const EXTERNAL_LINK_PATTERN = /^https?:\/\//i;
 const FILE_LINK_PATTERN = /^([^:#?]+?)(?::(\d+)(?:-(\d+))?)?$/;
 
-export function Markdown({ source, mermaid = true, className, compact = false }: MarkdownProps): JSX.Element {
+export function Markdown({ source, mermaid = true, className, compact = false, untrusted = false }: MarkdownProps): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
-  const html = useMemo(() => renderMarkdown(source, mermaid), [source, mermaid]);
+  const html = useMemo(() => (untrusted ? renderUntrustedMarkdown(source) : renderMarkdown(source, mermaid)), [source, mermaid, untrusted]);
   useEffect(() => {
     const container = ref.current;
     if (container === null) {
@@ -51,7 +52,8 @@ function mermaidSlotContent(slot: Element): JSX.Element {
 function handleLinkClick(event: MouseEvent): void {
   const link = (event.target as Element | null)?.closest('a');
   const href = link?.getAttribute('href');
-  if (href === undefined || href === null || href === '') {
+  // VS Code opens mailto links itself; the host's openExternal takes only http and https.
+  if (href === undefined || href === null || href === '' || href.startsWith('mailto:')) {
     return;
   }
   event.preventDefault();

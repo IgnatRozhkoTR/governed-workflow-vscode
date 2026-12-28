@@ -48,13 +48,17 @@ const literalTilde: TokenizerAndRendererExtension = {
   renderer: () => '~',
 };
 
+function renderTable(header: string, body: string): string {
+  return `<div class="${TABLE_SCROLL_CLASS}"><table><thead>${header}</thead>${body === '' ? '' : `<tbody>${body}</tbody>`}</table></div>`;
+}
+
 function createMarked(isMermaidEnabled: boolean): Marked {
   const instance = new Marked({ gfm: true, breaks: false });
   instance.use({
     extensions: [literalTilde],
     renderer: {
       code: (code: string, language: string | undefined) => renderCodeBlock(code, language, isMermaidEnabled),
-      table: (header: string, body: string) => `<div class="${TABLE_SCROLL_CLASS}"><table><thead>${header}</thead>${body === '' ? '' : `<tbody>${body}</tbody>`}</table></div>`,
+      table: renderTable,
     },
   });
   return instance;
@@ -94,6 +98,50 @@ export function readMermaidSource(slot: Element): string {
 export function renderMarkdown(source: string, isMermaidEnabled = true): string {
   const html = (isMermaidEnabled ? markedWithMermaid : markedPlain).parse(source, { async: false }) as string;
   return sanitizeHtml(html);
+}
+
+// Ticket text comes from outside: single newlines are breaks, raw HTML stays text, and only web and mail links survive.
+const markedUntrusted = new Marked({ gfm: true, breaks: true });
+markedUntrusted.use({
+  extensions: [literalTilde],
+  renderer: {
+    html: (html: string) => escapeHtml(html),
+    code: (code: string, language: string | undefined) => renderCodeBlock(code, language, false),
+    table: renderTable,
+  },
+});
+
+const SAFE_LINK_PATTERN = /^(?:https?:\/\/|mailto:)/i;
+const WEB_URL_PATTERN = /^https?:\/\//i;
+
+export function renderUntrustedMarkdown(source: string): string {
+  // Template content is inert; a live element would request remote images before they are replaced.
+  const template = document.createElement('template');
+  template.innerHTML = sanitizeHtml(markedUntrusted.parse(source, { async: false }) as string);
+  template.content.querySelectorAll('img').forEach(replaceImage);
+  template.content.querySelectorAll('a').forEach(unwrapUnsafeLink);
+  return template.innerHTML;
+}
+
+// The panel CSP blocks remote images, so a web image becomes a link to it instead of a broken picture.
+function replaceImage(image: Element): void {
+  const source = image.getAttribute('src') ?? '';
+  const label = image.getAttribute('alt') || source;
+  if (!WEB_URL_PATTERN.test(source) || image.closest('a') !== null) {
+    image.replaceWith(label);
+    return;
+  }
+  const link = document.createElement('a');
+  link.setAttribute('href', source);
+  link.setAttribute('rel', 'noopener noreferrer');
+  link.textContent = label;
+  image.replaceWith(link);
+}
+
+function unwrapUnsafeLink(link: Element): void {
+  if (!SAFE_LINK_PATTERN.test(link.getAttribute('href') ?? '')) {
+    link.replaceWith(...Array.from(link.childNodes));
+  }
 }
 
 export function sanitizeHtml(html: string): string {

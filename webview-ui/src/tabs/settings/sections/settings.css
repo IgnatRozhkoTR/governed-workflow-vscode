@@ -84,6 +84,28 @@
   font-size: 0.9em;
 }
 
+.gw-set-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gw-set-field-error {
+  color: var(--vscode-errorForeground);
+  font-size: 0.9em;
+}
+
+.gw-set-link {
+  display: flex;
+  gap: 6px;
+}
+
+.gw-set-link .gw-input {
+  flex: 1;
+  min-width: 0;
+}
+
 .gw-set-rows {
   display: flex;
   flex-direction: column;

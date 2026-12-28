@@ -87,10 +87,19 @@ export function SettingRow({ label, description, children }: SettingRowProps): J
   );
 }
 
-export function Field({ label, children }: { readonly label: string; readonly children?: ComponentChildren }): JSX.Element {
+export interface FieldProps {
+  readonly label: string;
+  readonly actions?: ComponentChildren;
+  readonly children?: ComponentChildren;
+}
+
+export function Field({ label, actions, children }: FieldProps): JSX.Element {
   return (
     <div class="gw-set-field">
-      <span class="gw-set-field-label">{label}</span>
+      <div class="gw-set-field-header">
+        <span class="gw-set-field-label">{label}</span>
+        {actions}
+      </div>
       {children}
     </div>
   );
